@@ -127,6 +127,12 @@ jobs:
 
           echo "=== All remote access tests passed ==="
 
+      # Issue #66: the process must exit cleanly after the extension opened a
+      # file. The script forces the non-threadsafe HDF5 locking path (what
+      # Windows and Homebrew builds use), which this threadsafe build skips.
+      - name: Clean-exit test (forced HDF5 global lock)
+        run: ./test/shutdown/check_clean_exit.sh /tmp/duckdb-cli/duckdb test/data/test_small.h5ad
+
   # WASM gates: the side-module link (-sSIDE_MODULE=2) does NOT fail on
   # unresolved symbols, so a green build can produce an artifact that dies at
   # LOAD inside duckdb-wasm - which is what every wasm artifact published
