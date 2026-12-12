@@ -22,7 +22,7 @@ jobs:
     # an issue when community-extensions moves to a different branch/version.
     uses: duckdb/extension-ci-tools/.github/workflows/_extension_distribution.yml@v2.0-cyanoptera
     with:
-      duckdb_version: v2.0.0
+      duckdb_version: v2.0.1
       ci_tools_version: v2.0-cyanoptera
       extension_name: anndata
       opt_in_archs: 'linux_amd64_musl'
@@ -41,7 +41,7 @@ jobs:
     name: Code Quality Check
     uses: duckdb/extension-ci-tools/.github/workflows/_extension_code_quality.yml@v2.0-cyanoptera
     with:
-      duckdb_version: v2.0.0
+      duckdb_version: v2.0.1
       ci_tools_version: v2.0-cyanoptera
       extension_name: anndata
       format_checks: 'format;tidy'
@@ -71,7 +71,7 @@ jobs:
 
       - uses: actions/download-artifact@v7
         with:
-          name: anndata-v2.0.0-extension-linux_amd64
+          name: anndata-v2.0.1-extension-linux_amd64
           path: /tmp/extension
 
       - name: Setup DuckDB with extension
@@ -82,14 +82,14 @@ jobs:
 
           # Download DuckDB CLI to /tmp to avoid conflict with duckdb/ submodule
           # (DuckDB 2.0 ships the CLI as duckdb-cli-<platform>.tar.gz, not duckdb_cli-<platform>.zip)
-          wget -q https://github.com/duckdb/duckdb/releases/download/v2.0.0/duckdb-cli-linux-amd64.tar.gz -O /tmp/duckdb_cli.tar.gz
+          wget -q https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-amd64.tar.gz -O /tmp/duckdb_cli.tar.gz
           mkdir -p /tmp/duckdb-cli
           tar -xzf /tmp/duckdb_cli.tar.gz -C /tmp/duckdb-cli
           chmod +x /tmp/duckdb-cli/duckdb
 
           # Setup extension directory (no gunzip needed - file is not compressed)
-          mkdir -p ~/.duckdb/extensions/v2.0.0/linux_amd64
-          cp /tmp/extension/anndata.duckdb_extension ~/.duckdb/extensions/v2.0.0/linux_amd64/
+          mkdir -p ~/.duckdb/extensions/v2.0.1/linux_amd64
+          cp /tmp/extension/anndata.duckdb_extension ~/.duckdb/extensions/v2.0.1/linux_amd64/
 
       - name: Run remote access tests
         run: |
@@ -153,14 +153,14 @@ jobs:
 
       - uses: actions/download-artifact@v7
         with:
-          name: anndata-v2.0.0-extension-${{ matrix.duckdb_arch }}
+          name: anndata-v2.0.1-extension-${{ matrix.duckdb_arch }}
           path: /tmp/extension
 
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Install duckdb-wasm (pin must carry DuckDB v2.0.0 - see test/wasm/README.md)
+      - name: Install duckdb-wasm (pin must carry DuckDB v2.0.1 - see test/wasm/README.md)
         working-directory: test/wasm
         run: npm install
 
@@ -171,7 +171,7 @@ jobs:
             --main test/wasm/node_modules/@duckdb/duckdb-wasm/dist/${{ matrix.main_module }} \
             --allowlist test/wasm/allowed_undefined.txt \
             --expect-platform ${{ matrix.duckdb_arch }} \
-            --expect-duckdb v2.0.0
+            --expect-duckdb v2.0.1
 
       - name: Load smoke test (INSTALL + LOAD + version + functions)
         working-directory: test/wasm
@@ -180,7 +180,7 @@ jobs:
           # bodies (including error bodies) under ~/.duckdb/extensions/.
           HOME="$(mktemp -d)" node run_node.mjs \
             /tmp/extension/anndata.duckdb_extension.wasm \
-            ${{ matrix.duckdb_arch }} v2.0.0 "$(cat ../../VERSION)" \
+            ${{ matrix.duckdb_arch }} v2.0.1 "$(cat ../../VERSION)" \
             ../data/test_small.h5ad
 
   # Deploy the in-browser demo (demo/browser/) to GitHub Pages.
@@ -222,14 +222,14 @@ jobs:
 
       - uses: actions/download-artifact@v7
         with:
-          name: anndata-v2.0.0-extension-wasm_eh
+          name: anndata-v2.0.1-extension-wasm_eh
           path: /tmp/wasm_eh
 
       - name: Assemble site content
         run: |
-          mkdir -p content/extension/v2.0.0/wasm_eh content/data
+          mkdir -p content/extension/v2.0.1/wasm_eh content/data
           cp demo/browser/index.html content/
-          cp /tmp/wasm_eh/anndata.duckdb_extension.wasm content/extension/v2.0.0/wasm_eh/
+          cp /tmp/wasm_eh/anndata.duckdb_extension.wasm content/extension/v2.0.1/wasm_eh/
           cp test/data/test_small.h5ad content/data/
 
       - name: Publish to gh-pages
@@ -407,11 +407,11 @@ jobs:
       - name: Checkout DuckDB to version
         run: |
           cd duckdb
-          git checkout v2.0.0
+          git checkout v2.0.1
 
       - uses: actions/download-artifact@v7
         with:
-          name: anndata-v2.0.0-extension-${{matrix.duckdb_arch}}
+          name: anndata-v2.0.1-extension-${{matrix.duckdb_arch}}
           path: /tmp/extension
           
       - name: Deploy

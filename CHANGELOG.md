@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `wasm_threads`: it builds without `-fwasm-exceptions` (upstream `WASM_COMPILE_TIME_EH_FLAGS` bug)
     and duckdb-wasm ships no Node threads worker to test it with (spec/wasm-support-spec.md B4).
   - Only `wasm_eh` is built, load-tested and published.
+- **Built against DuckDB v2.0.1** (was v2.0.0), the version duckdb/community-extensions now builds with.
+  - `duckdb` submodule, CI pins, and the `extension-ci-tools` submodule (head of `v2.0-cyanoptera`).
+  - duckdb-wasm pin moves from `1.33.1-dev114.0` to `1.33.1-dev129.0`, the first builds that embed v2.0.1
+    (the WASM load test asserts the engine version matches).
+  - The `new-duckdb-release` issue checklist now points at the community release branch instead of
+    `extension-ci-tools` `main`, and covers the duckdb-wasm pin.
 
 ### Fixed
 - **S3 deploy (#56):** `osx_amd64` removed from the deploy matrix (extension-ci-tools does not build it

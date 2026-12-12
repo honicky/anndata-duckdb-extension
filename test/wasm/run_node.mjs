@@ -21,7 +21,7 @@
 //
 // Version pins (package.json) move in lockstep with duckdb_version in
 // .github/workflows/MainDistributionPipeline.yml:
-//   @duckdb/duckdb-wasm 1.33.1-dev114.0  ->  DuckDB v2.0.0
+//   @duckdb/duckdb-wasm 1.33.1-dev129.0  ->  DuckDB v2.0.1
 //   web-worker pinned 1.2.0 (1.5.x cannot load the CJS worker bundles)
 
 import { createServer } from "node:http";
