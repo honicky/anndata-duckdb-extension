@@ -26,17 +26,13 @@ H5ReaderMultithreaded::H5ReaderMultithreaded(const std::string &file_path,
 	// Use a function-level static to ensure thread-safe initialization (C++11 guarantees this)
 	static std::once_flag hdf5_init_flag;
 	std::call_once(hdf5_init_flag, []() {
+		// Non-threadsafe HDF5 (Windows, Homebrew) is safe to use because every HDF5
+		// call goes through H5GlobalLock, including this one.
+		auto h5_lock = H5GlobalLock::Acquire();
+
 		// Initialize HDF5 library explicitly
 		if (H5open() < 0) {
 			throw IOException("Failed to initialize HDF5 library");
-		}
-
-		// Check if HDF5 was built with thread-safety
-		hbool_t is_threadsafe;
-		herr_t err = H5is_library_threadsafe(&is_threadsafe);
-		if (err >= 0 && !is_threadsafe) {
-			// Warn if HDF5 is not thread-safe
-			fprintf(stderr, "WARNING: HDF5 library is not thread-safe. UNION queries may fail.\n");
 		}
 
 		// Turn off HDF5 error printing to avoid stderr spam
