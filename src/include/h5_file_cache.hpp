@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <cstring>
+#include <cstdlib>
 #include <list>
 #include <fstream>
 #include "h5fd_duckdb_fs.hpp"
@@ -33,9 +34,14 @@ namespace duckdb {
 // Uses recursive_mutex to allow nested calls within the same thread.
 class H5GlobalLock {
 public:
+	// Deliberately leaked: never destroyed, so it outlives every static that can
+	// still close an HDF5 handle during process teardown. As a plain function-local
+	// static it was constructed after the H5FileCache singleton and therefore
+	// destroyed before it; the cache's destructor then locked a dead mutex while
+	// closing its cached handles and aborted the process on exit (issue #66).
 	static std::recursive_mutex &GetMutex() {
-		static std::recursive_mutex mu;
-		return mu;
+		static auto *mu = new std::recursive_mutex();
+		return *mu;
 	}
 
 	static bool IsThreadSafe() {
@@ -52,6 +58,12 @@ public:
 
 private:
 	static bool CheckThreadSafe() {
+		// Test hook: take the serialized (non-threadsafe) path even when HDF5 is
+		// threadsafe, so CI's threadsafe builds exercise the lock (issue #66).
+		const char *force = std::getenv("ANNDATA_HDF5_FORCE_GLOBAL_LOCK");
+		if (force && force[0] != '\0' && std::strcmp(force, "0") != 0) {
+			return false;
+		}
 		hbool_t is_threadsafe = false;
 		H5is_library_threadsafe(&is_threadsafe);
 		return is_threadsafe;

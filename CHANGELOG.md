@@ -37,6 +37,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - What went wrong in v0.16.0: the missing `osx_amd64` artifact failed one deploy job, which cancelled
     four other platform uploads.
   - Re-runs of the cancelled jobs are cancelled again because they inherit the failed matrix.
+- **Crash on exit with a non-threadsafe HDF5 (#66).** After opening an `.h5ad` file, DuckDB aborted at
+  shutdown with `recursive_mutex lock failed: Invalid argument`.
+  - Cause: `H5GlobalLock`'s mutex was a function-local static created after the `H5FileCache`
+    singleton, so it was destroyed first; the cache's destructor then locked it while closing cached handles.
+  - Affected: builds against a non-threadsafe HDF5, i.e. Homebrew's and our own Windows builds.
+    Threadsafe builds (Linux, macOS from vcpkg) never take that lock.
+  - Fix: the mutex is now intentionally leaked, so it outlives every static.
+  - Test: `test/shutdown/check_clean_exit.sh`, run in CI. `ANNDATA_HDF5_FORCE_GLOBAL_LOCK=1` makes a
+    threadsafe build take the serialized path so the bug is reproducible there.
 
 ## [0.16.0] - 2026-11-03
 
