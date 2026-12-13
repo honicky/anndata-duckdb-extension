@@ -133,6 +133,44 @@ jobs:
       - name: Clean-exit test (forced HDF5 global lock)
         run: ./test/shutdown/check_clean_exit.sh /tmp/duckdb-cli/duckdb test/data/test_small.h5ad
 
+  # The same check against the real thing: Windows HDF5 cannot be built
+  # threadsafe (HDF5 refuses threadsafe + static on Windows), so the published
+  # windows_amd64 extension always takes the H5GlobalLock path (issue #66).
+  # The extension-ci-tools test step runs the SQL suite on Windows, but only in
+  # the unittest process; this runs the released CLI and LOADs the artifact.
+  windows-clean-exit-test:
+    name: Windows Clean-Exit Test
+    needs: duckdb-stable-build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: anndata-v2.0.1-extension-windows_amd64
+          path: ${{ runner.temp }}/extension
+
+      - name: Download DuckDB CLI
+        run: |
+          # POSIX form of RUNNER_TEMP: GNU tar reads the "D:" in D:\a\_temp as a remote host.
+          RT="$(cygpath -u "$RUNNER_TEMP")"
+          mkdir -p "$RT/duckdb-cli"
+          curl -sSfL https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-windows-amd64.tar.gz \
+            | tar -xzf - -C "$RT/duckdb-cli"
+          ls -la "$RT/duckdb-cli" "$RT/extension"
+
+      - name: Clean-exit test (real non-threadsafe HDF5)
+        run: |
+          RT="$(cygpath -u "$RUNNER_TEMP")"
+          # The extension path goes inside the SQL string, where MSYS does not
+          # rewrite paths, so give DuckDB the native form (D:/a/_temp/...).
+          EXT="$(cygpath -m "$RUNNER_TEMP/extension/anndata.duckdb_extension")"
+          ./test/shutdown/check_clean_exit.sh "$RT/duckdb-cli/duckdb.exe" test/data/test_small.h5ad "$EXT"
+
   # WASM gates: the side-module link (-sSIDE_MODULE=2) does NOT fail on
   # unresolved symbols, so a green build can produce an artifact that dies at
   # LOAD inside duckdb-wasm - which is what every wasm artifact published
@@ -351,8 +389,9 @@ jobs:
   auto-tag:
     name: Create Version Tag
     # wasm-checks is in the needs chain deliberately: a wasm regression on main
-    # must block tagging/deploying a release, not just turn the run red.
-    needs: [duckdb-stable-build, wasm-checks]
+    # must block tagging/deploying a release, not just turn the run red. Same for
+    # windows-clean-exit-test: a Windows build that aborts on exit must not ship.
+    needs: [duckdb-stable-build, wasm-checks, windows-clean-exit-test]
     runs-on: ubuntu-latest
     # Only run on main branch after successful build
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'

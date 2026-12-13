@@ -41,11 +41,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shutdown with `recursive_mutex lock failed: Invalid argument`.
   - Cause: `H5GlobalLock`'s mutex was a function-local static created after the `H5FileCache`
     singleton, so it was destroyed first; the cache's destructor then locked it while closing cached handles.
-  - Affected: builds against a non-threadsafe HDF5, i.e. Homebrew's and our own Windows builds.
+  - Affected: builds against a non-threadsafe HDF5: Homebrew's, and our `windows_amd64`, `windows_amd64_mingw`
+    and `wasm_eh` builds (each embeds `Threadsafety: OFF`).
     Threadsafe builds (Linux, macOS from vcpkg) never take that lock.
   - Fix: the mutex is now intentionally leaked, so it outlives every static.
   - Test: `test/shutdown/check_clean_exit.sh`, run in CI. `ANNDATA_HDF5_FORCE_GLOBAL_LOCK=1` makes a
     threadsafe build take the serialized path so the bug is reproducible there.
+- **Windows: concurrent queries are tested, and the bogus HDF5 warning is gone.**
+  - HDF5 cannot be built threadsafe for Windows static builds (HDF5's own CMake refuses it, through 2.2.0),
+    so Windows serializes every HDF5 call through `H5GlobalLock`.
+  - `anndata_union.test` runs on Windows again (it had been skipped since #11) with `SET threads=8`.
+  - Removed `WARNING: HDF5 library is not thread-safe. UNION queries may fail.`, which every Windows user
+    saw on their first query (and `wasm_eh` printed to the browser console); the global lock makes it
+    untrue. One-time HDF5 init now takes the lock too.
+  - New CI job **Windows Clean-Exit Test** runs `test/shutdown/check_clean_exit.sh` with the released
+    Windows CLI and the built `windows_amd64` extension, and gates tagging a release.
 
 ## [0.16.0] - 2026-11-03
 
