@@ -29,8 +29,9 @@
 namespace duckdb {
 
 // Global lock for HDF5 operations when library is not threadsafe.
-// On threadsafe builds (Linux/macOS), Acquire() returns an empty lock (no overhead).
-// On non-threadsafe builds (Windows), all HDF5 operations are serialized.
+// On threadsafe builds (linux_amd64/arm64/musl, osx_arm64), Acquire() returns an empty lock (no overhead).
+// On non-threadsafe builds (windows_amd64, windows_amd64_mingw, wasm_eh, or a source build against
+// e.g. Homebrew HDF5), all HDF5 operations are serialized. See vcpkg.json for which builds get which.
 // Uses recursive_mutex to allow nested calls within the same thread.
 class H5GlobalLock {
 public:

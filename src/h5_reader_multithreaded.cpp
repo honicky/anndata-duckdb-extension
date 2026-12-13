@@ -26,7 +26,7 @@ H5ReaderMultithreaded::H5ReaderMultithreaded(const std::string &file_path,
 	// Use a function-level static to ensure thread-safe initialization (C++11 guarantees this)
 	static std::once_flag hdf5_init_flag;
 	std::call_once(hdf5_init_flag, []() {
-		// Non-threadsafe HDF5 (Windows, Homebrew) is safe to use because every HDF5
+		// Non-threadsafe HDF5 (Windows, wasm, Homebrew) is safe to use because every HDF5
 		// call goes through H5GlobalLock, including this one.
 		auto h5_lock = H5GlobalLock::Acquire();
 
