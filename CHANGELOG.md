@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-16
+
 ### Changed
 - **CI uses the same toolchain as duckdb/community-extensions.**
   - Change: `MainDistributionPipeline.yml` (both `uses:` lines and `ci_tools_version`) and the
